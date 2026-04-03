@@ -38,6 +38,13 @@ public class Lease {
     @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal monthlyRent;
 
+    /**
+     * Day of the month rent is due (1–28). Capped at 28 to be safe across all months.
+     */
+    @Column(nullable = false)
+    @Builder.Default
+    private int rentDueDay = 1;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     @Builder.Default

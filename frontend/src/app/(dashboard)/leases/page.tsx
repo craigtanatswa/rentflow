@@ -30,7 +30,7 @@ function LeasesContent() {
   const [minRent, setMinRent] = useState("");
   const [tenantFilter, setTenantFilter] = useState("");
 
-  const [form, setForm] = useState({ tenantId: "", unitId: "", monthlyRent: "", startDate: "", endDate: "" });
+  const [form, setForm] = useState({ tenantId: "", unitId: "", monthlyRent: "", startDate: "", endDate: "", rentDueDay: "1" });
 
   const fetchAll = () => {
     setLoading(true);
@@ -71,9 +71,11 @@ function LeasesContent() {
         monthlyRent: Number(form.monthlyRent),
         startDate: form.startDate,
         endDate: form.endDate || undefined,
+        rentDueDay: Number(form.rentDueDay),
       });
       toast.success("Lease created");
       setIsModalOpen(false);
+      resetForm();
       fetchAll();
     } catch {
       toast.error("Failed to create lease");
@@ -96,6 +98,8 @@ function LeasesContent() {
       setEnding(false);
     }
   };
+
+  const resetForm = () => setForm({ tenantId: "", unitId: "", monthlyRent: "", startDate: "", endDate: "", rentDueDay: "1" });
 
   const clearFilters = () => { setSearch(""); setStatusFilter(""); setMinRent(""); setTenantFilter(""); };
   const hasFilters = search || statusFilter || minRent || tenantFilter;
@@ -225,9 +229,15 @@ function LeasesContent() {
               {vacantUnits.map((u) => <option key={u.id} value={u.id}>{u.unitNumber} — {u.propertyName} (${u.rentAmount}/mo)</option>)}
             </select>
           </div>
-          <div>
-            <label className="label">Monthly Rent ($)</label>
-            <input className="input" type="number" value={form.monthlyRent} onChange={(e) => setForm({ ...form, monthlyRent: e.target.value })} required />
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="label">Monthly Rent ($)</label>
+              <input className="input" type="number" value={form.monthlyRent} onChange={(e) => setForm({ ...form, monthlyRent: e.target.value })} required />
+            </div>
+            <div>
+              <label className="label">Rent Due Day (1–28)</label>
+              <input className="input" type="number" min={1} max={28} value={form.rentDueDay} onChange={(e) => setForm({ ...form, rentDueDay: e.target.value })} required />
+            </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>

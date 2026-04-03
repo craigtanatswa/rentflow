@@ -8,7 +8,18 @@ import {
 import { Header } from "@/components/layout/Header";
 import { dashboardApi, paymentsApi, maintenanceApi, leasesApi } from "@/lib/api";
 import type { DashboardStats, Payment, MaintenanceRequest } from "@/types";
-import { format, parseISO, subMonths } from "date-fns";
+import { format, parseISO, subMonths, startOfYear, endOfDay, isWithinInterval } from "date-fns";
+
+function isInCalendarYearToDate(isoDate: string): boolean {
+  try {
+    return isWithinInterval(parseISO(isoDate), {
+      start: startOfYear(new Date()),
+      end: endOfDay(new Date()),
+    });
+  } catch {
+    return false;
+  }
+}
 
 const COLORS = ["#0d761e", "#3b82f6", "#f59e0b", "#ef4444", "#8b5cf6", "#06b6d4"];
 
@@ -60,6 +71,9 @@ export default function AnalyticsPage() {
       .catch(() => {})
       .finally(() => setLoading(false));
   }, []);
+
+  const paymentsYtd = payments.filter((p) => isInCalendarYearToDate(p.paymentDate));
+  const maintenanceYtd = maintenance.filter((m) => isInCalendarYearToDate(m.createdAt));
 
   // Monthly revenue data (last 6 months)
   const monthlyRevenue = Array.from({ length: 6 }, (_, i) => {
@@ -114,10 +128,18 @@ export default function AnalyticsPage() {
         {/* Summary row */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           {[
-            { label: "Total Revenue", value: `$${payments.filter(p => p.paymentStatus === "PAID").reduce((s, p) => s + p.amount, 0).toLocaleString()}`, color: "text-emerald-600" },
-            { label: "Pending Amount", value: `$${payments.filter(p => p.paymentStatus === "PENDING").reduce((s, p) => s + p.amount, 0).toLocaleString()}`, color: "text-yellow-500" },
-            { label: "Total Payments", value: payments.length, color: "text-blue-500" },
-            { label: "Maintenance Requests", value: maintenance.length, color: "text-purple-500" },
+            {
+              label: "Total Revenue (YTD)",
+              value: `$${paymentsYtd.filter((p) => p.paymentStatus === "PAID").reduce((s, p) => s + p.amount, 0).toLocaleString()}`,
+              color: "text-emerald-600",
+            },
+            {
+              label: "Pending Amount (YTD)",
+              value: `$${paymentsYtd.filter((p) => p.paymentStatus === "PENDING").reduce((s, p) => s + p.amount, 0).toLocaleString()}`,
+              color: "text-yellow-500",
+            },
+            { label: "Total Payments (YTD)", value: paymentsYtd.length, color: "text-blue-500" },
+            { label: "Maintenance Requests (YTD)", value: maintenanceYtd.length, color: "text-purple-500" },
           ].map(({ label, value, color }) => (
             <div key={label} className="card-sm">
               <p className="text-xs font-medium mb-1 uppercase tracking-wider" style={{ color: "rgb(var(--text-muted))" }}>{label}</p>

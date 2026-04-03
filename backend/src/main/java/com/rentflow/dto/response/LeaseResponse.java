@@ -26,6 +26,7 @@ public class LeaseResponse {
     private LocalDate startDate;
     private LocalDate endDate;
     private BigDecimal monthlyRent;
+    private int rentDueDay;
     private LeaseStatus status;
     private LocalDateTime createdAt;
 }

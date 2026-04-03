@@ -63,6 +63,7 @@ export interface Lease {
   startDate: string;
   endDate: string | null;
   monthlyRent: number;
+  rentDueDay: number;
   status: LeaseStatus;
   createdAt: string;
 }

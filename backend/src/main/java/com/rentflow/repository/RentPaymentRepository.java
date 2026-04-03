@@ -35,6 +35,17 @@ public interface RentPaymentRepository extends JpaRepository<RentPayment, Long> 
                                                 @Param("startDate") LocalDate startDate,
                                                 @Param("endDate") LocalDate endDate);
 
+    /**
+     * Sum of all payments (PAID and PENDING) for a lease within a date window.
+     * Used for partial-credit overdue calculation.
+     */
+    @Query("SELECT COALESCE(SUM(p.amount), 0) FROM RentPayment p " +
+           "WHERE p.lease.id = :leaseId " +
+           "AND p.paymentDate >= :startDate AND p.paymentDate <= :endDate")
+    BigDecimal sumAmountByLeaseIdAndDateRange(@Param("leaseId") Long leaseId,
+                                              @Param("startDate") LocalDate startDate,
+                                              @Param("endDate") LocalDate endDate);
+
     @Query("SELECT p FROM RentPayment p ORDER BY p.paymentDate DESC")
     List<RentPayment> findRecentPayments();
 }

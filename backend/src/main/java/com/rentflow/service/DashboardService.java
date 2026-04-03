@@ -1,9 +1,9 @@
 package com.rentflow.service;
 
 import com.rentflow.dto.response.DashboardStatsResponse;
+import com.rentflow.entity.Lease;
 import com.rentflow.enums.LeaseStatus;
 import com.rentflow.enums.MaintenanceStatus;
-import com.rentflow.enums.PaymentStatus;
 import com.rentflow.enums.UnitStatus;
 import com.rentflow.repository.*;
 import lombok.RequiredArgsConstructor;
@@ -36,20 +36,53 @@ public class DashboardService {
         YearMonth currentMonth = YearMonth.now();
         LocalDate startOfMonth = currentMonth.atDay(1);
         LocalDate endOfMonth   = currentMonth.atEndOfMonth();
+        LocalDate today        = LocalDate.now();
 
         BigDecimal rentCollectedThisMonth = rentPaymentRepository
                 .sumPaidAmountBetweenDates(startOfMonth, endOfMonth);
 
-        // Overdue rent: sum of monthly rent for every active lease
-        // that has no PAID payment recorded within the current calendar month.
-        BigDecimal overdueRentAmount = leaseRepository.findAllActiveLeases().stream()
-                .filter(lease -> rentPaymentRepository
-                        .findByLeaseIdAndDateRange(
-                                lease.getId(), startOfMonth, endOfMonth)
-                        .stream()
-                        .noneMatch(p -> p.getPaymentStatus() == PaymentStatus.PAID))
-                .map(lease -> lease.getMonthlyRent())
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        // Overdue rent: for each active lease, iterate every calendar month from
+        // the lease start month up to the current month. A month is overdue when:
+        //   (a) the rent due date for that month has already passed, AND
+        //   (b) payments + any carried-over credit are still less than monthly rent.
+        //
+        // carryForward accumulates the surplus when a tenant overpays in a given
+        // month and automatically offsets rent owed in the following month(s).
+        BigDecimal overdueRentAmount = BigDecimal.ZERO;
+        for (Lease lease : leaseRepository.findAllActiveLeases()) {
+            YearMonth leaseStartMonth = YearMonth.from(lease.getStartDate());
+            int dueDay = lease.getRentDueDay();
+            BigDecimal carryForward = BigDecimal.ZERO;
+
+            for (YearMonth month = leaseStartMonth; !month.isAfter(currentMonth); month = month.plusMonths(1)) {
+                // Actual due date for this month, capped to the last day of the month
+                LocalDate dueDate = month.atDay(Math.min(dueDay, month.lengthOfMonth()));
+
+                // Due date has not arrived yet — preserve carryForward credit and skip
+                if (dueDate.isAfter(today)) {
+                    continue;
+                }
+
+                LocalDate monthStart = month.atDay(1);
+                LocalDate monthEnd   = month.atEndOfMonth();
+
+                BigDecimal paid = rentPaymentRepository
+                        .sumAmountByLeaseIdAndDateRange(lease.getId(), monthStart, monthEnd);
+
+                // Apply any credit carried from previous overpayments
+                BigDecimal totalAvailable = paid.add(carryForward);
+                BigDecimal balance = totalAvailable.subtract(lease.getMonthlyRent());
+
+                if (balance.compareTo(BigDecimal.ZERO) >= 0) {
+                    // Fully paid or overpaid — carry the surplus forward as credit
+                    carryForward = balance;
+                } else {
+                    // Underpaid and due date passed — shortfall is overdue, no credit remains
+                    carryForward = BigDecimal.ZERO;
+                    overdueRentAmount = overdueRentAmount.add(balance.negate());
+                }
+            }
+        }
 
         return DashboardStatsResponse.builder()
                 .totalProperties(totalProperties)

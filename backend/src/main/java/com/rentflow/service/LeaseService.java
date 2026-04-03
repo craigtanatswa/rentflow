@@ -45,6 +45,7 @@ public class LeaseService {
                 .startDate(request.getStartDate())
                 .endDate(request.getEndDate())
                 .monthlyRent(request.getMonthlyRent())
+                .rentDueDay(request.getRentDueDay())
                 .status(LeaseStatus.ACTIVE)
                 .build();
 
@@ -105,6 +106,7 @@ public class LeaseService {
                 .startDate(lease.getStartDate())
                 .endDate(lease.getEndDate())
                 .monthlyRent(lease.getMonthlyRent())
+                .rentDueDay(lease.getRentDueDay())
                 .status(lease.getStatus())
                 .createdAt(lease.getCreatedAt())
                 .build();

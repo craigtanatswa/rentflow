@@ -74,6 +74,7 @@ export const leasesApi = {
     startDate: string;
     endDate?: string;
     monthlyRent: number;
+    rentDueDay?: number;
   }) => axiosInstance.post<ApiResponse<Lease>>("/leases", data),
   end: (id: number) => axiosInstance.patch<ApiResponse<Lease>>(`/leases/${id}/end`),
 };
