@@ -12,6 +12,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.rentflow.entity.Unit;
+
+import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -24,7 +27,7 @@ public class PaymentService {
 
     @Transactional
     public PaymentResponse createPayment(PaymentRequest request) {
-        Lease lease = leaseRepository.findById(request.getLeaseId())
+        Lease lease = leaseRepository.findByIdFetchingDetails(request.getLeaseId())
                 .orElseThrow(() -> new ResourceNotFoundException("Lease", request.getLeaseId()));
 
         RentPayment payment = RentPayment.builder()
@@ -41,33 +44,42 @@ public class PaymentService {
 
     @Transactional(readOnly = true)
     public List<PaymentResponse> getAllPayments() {
-        return rentPaymentRepository.findAll().stream()
+        return rentPaymentRepository.findAllFetchingLeaseDetails().stream()
                 .map(this::toResponse)
                 .collect(Collectors.toList());
     }
 
     @Transactional(readOnly = true)
     public List<PaymentResponse> getPaymentsByLease(Long leaseId) {
-        return rentPaymentRepository.findByLeaseId(leaseId).stream()
+        return rentPaymentRepository.findByLeaseIdFetchingDetails(leaseId).stream()
                 .map(this::toResponse)
                 .collect(Collectors.toList());
     }
 
     @Transactional(readOnly = true)
     public PaymentResponse getPaymentById(Long id) {
-        RentPayment payment = rentPaymentRepository.findById(id)
+        RentPayment payment = rentPaymentRepository.findByIdFetchingLeaseDetails(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Payment", id));
         return toResponse(payment);
     }
 
     private PaymentResponse toResponse(RentPayment payment) {
         Lease lease = payment.getLease();
+        String unitLabel = lease.getUnits().stream()
+                .sorted(Comparator.comparing(Unit::getUnitNumber, String.CASE_INSENSITIVE_ORDER))
+                .map(Unit::getUnitNumber)
+                .collect(Collectors.joining(", "));
+        String propertyName = lease.getUnits().stream()
+                .min(Comparator.comparing(Unit::getUnitNumber, String.CASE_INSENSITIVE_ORDER))
+                .map(u -> u.getProperty().getName())
+                .orElse("");
+
         return PaymentResponse.builder()
                 .id(payment.getId())
                 .leaseId(lease.getId())
                 .tenantName(lease.getTenant().getFullName())
-                .unitNumber(lease.getUnit().getUnitNumber())
-                .propertyName(lease.getUnit().getProperty().getName())
+                .unitNumber(unitLabel)
+                .propertyName(propertyName)
                 .amount(payment.getAmount())
                 .paymentDate(payment.getPaymentDate())
                 .paymentMethod(payment.getPaymentMethod())

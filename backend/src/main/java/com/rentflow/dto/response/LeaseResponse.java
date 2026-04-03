@@ -9,6 +9,7 @@ import lombok.NoArgsConstructor;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Data
 @Builder
@@ -20,8 +21,12 @@ public class LeaseResponse {
     private Long tenantId;
     private String tenantName;
     private String tenantPhone;
+    /** First unit id; same as {@code unitIds[0]} when present. */
     private Long unitId;
+    /** Comma-separated labels for display (e.g. {@code "101, 102"}). */
     private String unitNumber;
+    private List<Long> unitIds;
+    private List<String> unitNumbers;
     private String propertyName;
     private LocalDate startDate;
     private LocalDate endDate;

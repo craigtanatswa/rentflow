@@ -58,7 +58,9 @@ export interface Lease {
   tenantName: string;
   tenantPhone: string;
   unitId: number;
+  unitIds?: number[];
   unitNumber: string;
+  unitNumbers?: string[];
   propertyName: string;
   startDate: string;
   endDate: string | null;

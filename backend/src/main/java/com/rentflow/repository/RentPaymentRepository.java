@@ -10,9 +10,33 @@ import org.springframework.stereotype.Repository;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface RentPaymentRepository extends JpaRepository<RentPayment, Long> {
+
+    @Query("SELECT DISTINCT p FROM RentPayment p " +
+            "JOIN FETCH p.lease l " +
+            "JOIN FETCH l.tenant " +
+            "LEFT JOIN FETCH l.units u " +
+            "LEFT JOIN FETCH u.property")
+    List<RentPayment> findAllFetchingLeaseDetails();
+
+    @Query("SELECT DISTINCT p FROM RentPayment p " +
+            "JOIN FETCH p.lease l " +
+            "JOIN FETCH l.tenant " +
+            "LEFT JOIN FETCH l.units u " +
+            "LEFT JOIN FETCH u.property " +
+            "WHERE p.id = :id")
+    Optional<RentPayment> findByIdFetchingLeaseDetails(@Param("id") Long id);
+
+    @Query("SELECT DISTINCT p FROM RentPayment p " +
+            "JOIN FETCH p.lease l " +
+            "JOIN FETCH l.tenant " +
+            "LEFT JOIN FETCH l.units u " +
+            "LEFT JOIN FETCH u.property " +
+            "WHERE p.lease.id = :leaseId")
+    List<RentPayment> findByLeaseIdFetchingDetails(@Param("leaseId") Long leaseId);
 
     List<RentPayment> findByLeaseId(Long leaseId);
 

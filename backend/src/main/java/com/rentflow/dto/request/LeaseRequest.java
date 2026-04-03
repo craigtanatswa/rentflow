@@ -8,6 +8,7 @@ import lombok.Data;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 
 @Data
 public class LeaseRequest {
@@ -15,8 +16,20 @@ public class LeaseRequest {
     @NotNull(message = "Tenant ID is required")
     private Long tenantId;
 
-    @NotNull(message = "Unit ID is required")
+    /**
+     * Single unit (legacy API). Use when {@code unitIds} and {@code entirePropertyId} are not set.
+     */
     private Long unitId;
+
+    /**
+     * Multiple units on the same property in one lease.
+     */
+    private List<Long> unitIds;
+
+    /**
+     * Lease the entire property: every unit must be vacant. One monthly rent covers all units.
+     */
+    private Long entirePropertyId;
 
     @NotNull(message = "Start date is required")
     private LocalDate startDate;

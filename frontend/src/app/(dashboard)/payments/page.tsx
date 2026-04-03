@@ -197,7 +197,7 @@ function PaymentsContent() {
               <option value="">Select lease...</option>
               {leases.map((l) => (
                 <option key={l.id} value={l.id}>
-                  {l.tenantName} — Unit {l.unitNumber}, {l.propertyName}
+                  {l.tenantName} — {l.unitNumber} · {l.propertyName}
                 </option>
               ))}
             </select>

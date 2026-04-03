@@ -70,7 +70,12 @@ export const leasesApi = {
   getById: (id: number) => axiosInstance.get<ApiResponse<Lease>>(`/leases/${id}`),
   create: (data: {
     tenantId: number;
-    unitId: number;
+    /** Single unit (legacy). */
+    unitId?: number;
+    /** Multiple units on the same property. */
+    unitIds?: number[];
+    /** All units on the property; every unit must be vacant. */
+    entirePropertyId?: number;
     startDate: string;
     endDate?: string;
     monthlyRent: number;
